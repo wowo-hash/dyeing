@@ -970,10 +970,17 @@ window.YQ = window.YQ || {};
     var s = YQ.store.save;
     var album = s.album;
     var myTier = YQ.store.rankIndex(s.exp);
+    /* 成衣只用对得上记载染方的颜色；自试、不符的结果不进可选之列 */
+    var recordedIdx = album.map(function (a, i) {
+      return (a.recipeId && YQ.RECIPE_BY_ID[a.recipeId]) ? i : -1;
+    }).filter(function (i) { return i >= 0; });
+    if (ws.c == null || !album[ws.c] || !album[ws.c].recipeId || !YQ.RECIPE_BY_ID[album[ws.c].recipeId]) {
+      ws.c = recordedIdx.length ? recordedIdx[0] : null;
+    }
     var unlocked = GARMENTS.map(function (x, i) { return myTier >= x.tier ? i : -1; }).filter(function (i) { return i >= 0; });
     if (unlocked.indexOf(ws.g) < 0) ws.g = unlocked.length ? unlocked[0] : -1;
     var g = ws.g >= 0 ? GARMENTS[ws.g] : null;
-    var cur = ws.c != null && album[ws.c] ? album[ws.c] : album[0];
+    var cur = ws.c != null ? album[ws.c] : null;
 
     var tabs = GARMENTS.map(function (x, i) {
       var open = myTier >= x.tier;
@@ -982,8 +989,9 @@ window.YQ = window.YQ || {};
         x.key + (open ? "" : " · " + YQ.store.ranks[x.tier].name) + "</button>";
     }).join("");
 
-    var chips = album.map(function (a, i) {
-      var on = cur && (cur.recipeId ? a.recipeId === cur.recipeId : a.name === cur.name);
+    var chips = recordedIdx.map(function (i) {
+      var a = album[i];
+      var on = cur && cur.recipeId === a.recipeId;
       return '<button class="wc-chip' + (on ? " on" : "") + '" data-color="' + i + '">' +
         '<span class="sw" style="background:' + albumHex(a) + '"></span>' + esc(shortName(a.name)) + "</button>";
     }).join("");
@@ -1015,7 +1023,7 @@ window.YQ = window.YQ || {};
           '<p class="gnote">' + esc(g.note) + "</p>" +
           (reg ? '<p class="gnote reg">' + esc(reg) + "</p>" : "") + "</div>" +
         "</div>" +
-        '<div class="panel"><div class="panel-title"><h3>可用之色</h3><span class="hint">' + album.length + " 条</span></div>" +
+        '<div class="panel"><div class="panel-title"><h3>可用之色</h3><span class="hint">' + recordedIdx.length + " 条</span></div>" +
           '<div class="wc-list">' + chips + "</div>" +
           '<div class="sell-row">' +
             (sold
@@ -1026,7 +1034,7 @@ window.YQ = window.YQ || {};
           "</div></div>" +
       "</div>";
     } else {
-      body = '<div class="panel" style="margin-top:18px"><p class="dim" style="margin:0">染谱还空着。先去染坊交一单，收一条颜色回来。</p>' +
+      body = '<div class="panel" style="margin-top:18px"><p class="dim" style="margin:0">还没有对得上记载染方的颜色，暂不能裁衣；自试、不符的结果不作衣色。先去染坊交一单相符的染方。</p>' +
         '<a class="btn sm" href="#/shop" style="margin-top:12px">去染坊</a></div>';
     }
 
@@ -1034,7 +1042,7 @@ window.YQ = window.YQ || {};
       '<section class="view wrap" style="padding-top:26px">' +
         '<p class="eyebrow">成 衣 工 坊</p>' +
         '<h1 class="title" style="font-size:36px">把染出的颜色用起来</h1>' +
-        '<p class="lead" style="max-width:660px">染谱里收过的颜色，都能在这里匹一件衣裳，裁成成衣还可卖出换料钱。色只作染方记录，服色制度另见工艺录注释。</p>' +
+        '<p class="lead" style="max-width:660px">只有对得上记载染方的颜色才能在这里匹一件衣裳，自试、不符的结果不作衣色；裁成成衣还可卖出换料钱。色只作染方记录，服色制度另见工艺录注释。</p>' +
         '<div class="filters">' + tabs + "</div>" +
         body +
       "</section>";
@@ -1130,16 +1138,8 @@ window.YQ = window.YQ || {};
     var s = YQ.store.save;
     var rk = YQ.store.rank(s.exp), nx = YQ.store.nextRank(s.exp);
 
-    /* 色谱墙：19 条可染 + 两条只作档案（可点开看证据与工艺说明） */
-    var tiles = YQ.RECIPES.map(function (r) {
-      if (r.kind === "norecipe") {
-        return '<figure class="tile ghost" data-recipe="' + r.id + '"><div class="frame"><span class="st">制未详</span></div>' +
-          '<figcaption class="nm">' + esc(r.name) + "</figcaption></figure>";
-      }
-      if (r.kind === "archive") {
-        return '<figure class="tile ghost big" data-recipe="' + r.id + '"><div class="frame"><span class="st">工艺档案</span></div>' +
-          '<figcaption class="nm">毛青</figcaption></figure>';
-      }
+    /* 色谱墙：只列可染记载色；「制未详」与工艺档案条目不进色谱墙，原文仍见工艺录备查 */
+    var tiles = YQ.RECIPES.filter(function (r) { return r.kind === "playable"; }).map(function (r) {
       var got = s.album.some(function (a) { return a.recipeId === r.id; });
       var hex = colorOfRecipe(r);
       if (got) {
@@ -1304,6 +1304,10 @@ window.YQ = window.YQ || {};
         }).join("") + "</div></div>"
       : "";
 
+    var noteRow = r.note
+      ? '<div class="basis"><div class="rows"><div class="row"><span class="k">按语</span><span class="v">' + esc(r.note) + "</span></div></div></div>"
+      : "";
+
     var close = YQ.RECIPES.filter(function (x) {
       return x.id !== r.id && x.kind === "playable" && familyKey(x) === familyKey(r);
     }).slice(0, 4);
@@ -1328,6 +1332,7 @@ window.YQ = window.YQ || {};
         closeRow + plantRow + cultureRow +
       "</div></div>" +
       steps +
+      noteRow +
       (r.kind === "playable"
         ? '<div class="hint-actions"><button class="btn sm primary" data-act="prefill" data-recipe="' + r.id + '">亲自试染</button></div>'
         : "");
