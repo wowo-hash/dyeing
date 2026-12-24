@@ -1140,7 +1140,7 @@ window.YQ = window.YQ || {};
 
     /* 色谱墙：只列可染记载色；「制未详」与工艺档案条目不进色谱墙，原文仍见工艺录备查 */
     var tiles = YQ.RECIPES.filter(function (r) { return r.kind === "playable"; }).map(function (r) {
-      var got = s.album.some(function (a) { return a.recipeId === r.id && a.verdict !== "gacha"; });
+      var got = s.album.some(function (a) { return a.recipeId === r.id; });
       var hex = colorOfRecipe(r);
       if (got) {
         return '<figure class="tile got" data-recipe="' + r.id + '"><div class="frame"><span class="sw" style="background:' +
@@ -1154,6 +1154,9 @@ window.YQ = window.YQ || {};
     function handMade(a) { return a.verdict !== "gacha"; }
     var gotCount = playable.filter(function (r) {
       return s.album.some(function (a) { return a.recipeId === r.id && handMade(a); });
+    }).length;
+    var collectedCount = playable.filter(function (r) {
+      return s.album.some(function (a) { return a.recipeId === r.id; });
     }).length;
 
     var marks = [5, 10, 15, 19].map(function (n) {
@@ -1179,8 +1182,8 @@ window.YQ = window.YQ || {};
       '<section class="view wrap" style="padding-top:26px">' +
         '<p class="eyebrow">我 的 染 谱</p>' +
         '<h1 class="title" style="font-size:36px">色谱墙</h1>' +
-        '<p class="lead" style="max-width:660px">' + rk.name + "（经验 " + s.exp + "）· 已染 " + gotCount + " / " + playable.length +
-          " 色 · 成就 " + s.achieved.length + " / " + YQ.ACHIEVEMENTS.length +
+        '<p class="lead" style="max-width:660px">' + rk.name + "（经验 " + s.exp + "）· 染谱收录 " + collectedCount + " / " + playable.length +
+          " 色 · 亲手染成 " + gotCount + " 色 · 成就 " + s.achieved.length + " / " + YQ.ACHIEVEMENTS.length +
           (nx ? "　距 " + nx.name + " 差 " + (nx.min - s.exp) + " 经验" : "") + "</p>" +
         '<div class="puzzle">' + tiles + "</div>" +
         '<div class="puzzle-meta"><span>每凑齐 5 / 10 / 15 / 19 色，柜上补一笔钱。</span>' + marks + "</div>" +
