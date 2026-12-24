@@ -563,7 +563,7 @@ window.YQ = window.YQ || {};
             esc(recipe.substrate) + "方现」</span></div>" : "") +
           relatedRow +
         "</div>" +
-        '<p class="sidenote">' + esc(recipe.note) + "</p>"
+        (recipe.note ? '<p class="sidenote">' + esc(recipe.note) + "</p>" : "")
       : '<p class="src">没有单子，也就没有「原文」可对。你试出来的颜色，只能记作自试。</p>';
 
     return '' +
