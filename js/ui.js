@@ -1140,7 +1140,7 @@ window.YQ = window.YQ || {};
 
     /* 色谱墙：只列可染记载色；「制未详」与工艺档案条目不进色谱墙，原文仍见工艺录备查 */
     var tiles = YQ.RECIPES.filter(function (r) { return r.kind === "playable"; }).map(function (r) {
-      var got = s.album.some(function (a) { return a.recipeId === r.id; });
+      var got = s.album.some(function (a) { return a.recipeId === r.id && a.verdict !== "gacha"; });
       var hex = colorOfRecipe(r);
       if (got) {
         return '<figure class="tile got" data-recipe="' + r.id + '"><div class="frame"><span class="sw" style="background:' +
@@ -1151,20 +1151,29 @@ window.YQ = window.YQ || {};
     }).join("");
 
     var playable = YQ.RECIPES.filter(function (r) { return r.kind === "playable"; });
+    function handMade(a) { return a.verdict !== "gacha"; }
     var gotCount = playable.filter(function (r) {
-      return s.album.some(function (a) { return a.recipeId === r.id; });
+      return s.album.some(function (a) { return a.recipeId === r.id && handMade(a); });
     }).length;
 
     var marks = [5, 10, 15, 19].map(function (n) {
       return '<span class="milestone' + (gotCount >= n ? " on" : "") + '">' + n + " 色</span>";
     }).join("");
 
-    var cards = s.album.map(function (a) {
+    function card(a) {
       return '<div class="album-card"><div class="sw" style="background:' + albumHex(a) + '"></div>' +
         '<div class="meta"><h4>' + esc(shortName(a.name)) + "</h4>" +
         '<div class="sm">' + esc(a.verdictLabel) + " · " + esc(a.steps.join("→") || "未排工序") + "<br>" +
           esc(a.materials.slice(0, 4).join("、")) + "</div></div></div>";
-    }).join("") || '<div class="empty">还没有收录。交一单相符的染方，这里就有一条。</div>';
+    }
+    var handCards = s.album.filter(handMade).map(card).join("");
+    var gachaCards = s.album.filter(function (a) { return !handMade(a); }).map(card).join("");
+    var handBlock = handCards
+      ? '<h3 class="sub">亲手染成</h3><div class="album-grid">' + handCards + "</div>"
+      : '<h3 class="sub">亲手染成</h3><div class="empty">还没有收录。交一单相符的染方，这里就有一条。</div>';
+    var gachaBlock = gachaCards
+      ? '<h3 class="sub">开匣所得</h3><div class="album-grid">' + gachaCards + "</div>"
+      : "";
 
     return '' +
       '<section class="view wrap" style="padding-top:26px">' +
@@ -1176,8 +1185,7 @@ window.YQ = window.YQ || {};
         '<div class="puzzle">' + tiles + "</div>" +
         '<div class="puzzle-meta"><span>每凑齐 5 / 10 / 15 / 19 色，柜上补一笔钱。</span>' + marks + "</div>" +
 
-        '<h3 class="sub">亲手染成</h3>' +
-        '<div class="album-grid">' + cards + "</div>" +
+        handBlock + gachaBlock +
 
         '<div class="panel" style="margin-top:26px"><div class="panel-title"><h3>存档</h3><span class="hint">' +
           (YQ.store.usable ? "本机" : "未启用") + "</span></div>" +
@@ -1293,7 +1301,7 @@ window.YQ = window.YQ || {};
   /* ---------------- 开匣 / 补料 ---------------- */
   /* 档案 / 待考条目详情（染谱里点开） */
   U.recipeBody = function (r) {
-    var EV = { direct: "转录待校", inferred: "整理者释", unverified: "待核" };
+    var EV = { direct: "", inferred: "整理者释", unverified: "待核" };
     var evCls = r.ev || "direct";
     var c = (r.combos && r.combos[0]) || { dyes: [], liquors: [], aux: [] };
     var dyes = c.dyes || [], liquors = c.liquors || [], aux = c.aux || [];
@@ -1322,7 +1330,8 @@ window.YQ = window.YQ || {};
       ? '<div class="row"><span class="k">服饰文化</span><span class="v">' + esc(r.culture) + "</span></div>"
       : "";
 
-    return '<div class="ev ' + evCls + '">' + (EV[evCls] || evCls) + "</div>" +
+    var evBadge = EV[evCls] ? '<div class="ev ' + evCls + '">' + EV[evCls] + "</div>" : "";
+    return evBadge +
       '<p class="src">“' + esc(r.src) + "”</p>" +
       '<p class="dim" style="font-size:12px">' + esc(r.loc || "") + "</p>" +
       '<div class="basis"><div class="rows">' +

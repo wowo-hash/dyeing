@@ -5,11 +5,13 @@
 window.YQ = window.YQ || {};
 
 (function () {
+  function handMade(a) { return a.verdict !== "gacha"; }
   function hasRecipe(save, id) {
-    return save.album.some(function (a) { return a.recipeId === id; });
+    return save.album.some(function (a) { return a.recipeId === id && handMade(a); });
   }
   function countHue(save, pred) {
     return save.album.filter(function (a) {
+      if (!handMade(a)) return false;
       var r = a.recipeId ? YQ.RECIPE_BY_ID[a.recipeId] : null;
       var h = a.hue;
       return pred(h, r);
@@ -76,16 +78,16 @@ window.YQ = window.YQ || {};
     },
     {
       key: "a_seven", name: "七色成章", icon: "七",
-      desc: "染谱里满七条。",
+      desc: "亲手染成满七条。",
       reward: { coins: 90, exp: 40, fame: 1 },
-      check: function (s) { return s.album.length >= 7; }
+      check: function (s) { return s.album.filter(handMade).length >= 7; }
     },
     {
       key: "a_all", name: "觀色", icon: "满",
       desc: "十九条可染之色，全部亲手染出。",
       reward: { coins: 400, exp: 200, fame: 8 },
       check: function (s) {
-        var ids = s.album.map(function (a) { return a.recipeId; }).filter(Boolean);
+        var ids = s.album.filter(handMade).map(function (a) { return a.recipeId; }).filter(Boolean);
         var n = YQ.RECIPES.filter(function (r) {
           return r.kind === "playable" && ids.indexOf(r.id) >= 0;
         }).length;
